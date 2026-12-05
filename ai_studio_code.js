@@ -1,115 +1,255 @@
-const OFFICIAL_LOGO_FILE = 'logo.png';
-const FALLBACK_SVG_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" fill="#065f46" stroke="#fbbf24" stroke-width="4"/><text x="60" y="55" text-anchor="middle" font-family="Arial" font-weight="800" font-size="26" fill="#fff">SSL</text><text x="60" y="78" text-anchor="middle" font-family="Arial" font-weight="700" font-size="11" fill="#d1fae5">LAND SURVEYOR</text></svg>`);
-let appLogoImg = new Image();
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#065f46" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>SSL Bangladesh Digital Land Surveyor | SSLsoftwarebd</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com" crossorigin="" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="splash-screen">
+    <div class="splash-logo-wrap"><img id="splash-logo" alt="Logo" /></div>
+    <h1 class="splash-title" data-i18n="appName">SSL Bangladesh Digital Land Surveyor</h1>
+    <p class="splash-sub" data-i18n="brandLine">Powered by: SSL Software (A I Sarowar)</p>
+    <div class="splash-loader"></div>
+  </div>
 
-function applyLogoToDOM(src) {
-  ['splash-logo', 'header-logo', 'install-card-logo'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) { el.onerror = () => { if (el.src !== FALLBACK_SVG_LOGO) el.src = FALLBACK_SVG_LOGO; }; el.src = src; }
-  });
-  appLogoImg = new Image();
-  appLogoImg.onload = () => { drawNoksha(); refreshReportCard(); };
-  appLogoImg.onerror = () => { if (appLogoImg.src !== FALLBACK_SVG_LOGO) appLogoImg.src = FALLBACK_SVG_LOGO; };
-  appLogoImg.src = src;
-}
-function loadAppLogo() {
-  const custom = localStorage.getItem('ssl_bd_custom_logo');
-  if (custom) return applyLogoToDOM(custom);
-  fetch(OFFICIAL_LOGO_FILE).then(r => r.ok ? r.blob() : Promise.reject()).then(blob => {
-    const fr = new FileReader(); fr.onload = () => applyLogoToDOM(fr.result); fr.readAsDataURL(blob);
-  }).catch(() => applyLogoToDOM(OFFICIAL_LOGO_FILE));
-}
-function handleLogoUpload(e) {
-  const f = e.target.files[0]; if (!f) return;
-  const fr = new FileReader();
-  fr.onload = () => { localStorage.setItem('ssl_bd_custom_logo', fr.result); applyLogoToDOM(fr.result); showToast(t('logoUpdated')); };
-  fr.readAsDataURL(f);
-}
-function resetLogo() { localStorage.removeItem('ssl_bd_custom_logo'); loadAppLogo(); showToast(t('logoReset')); }
-function drawCircularLogo(ctx, img, x, y, size) {
-  if (!img || !img.complete || img.naturalWidth === 0) return;
-  ctx.save(); ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2); ctx.clip();
-  ctx.fillStyle = '#fff'; ctx.fillRect(x, y, size, size); ctx.drawImage(img, x, y, size, size); ctx.restore();
-}
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <img id="header-logo" class="header-logo" alt="Logo" />
+        <div class="brand-text">
+          <h1 class="brand-title" data-i18n="appName">SSL Bangladesh Digital Land Surveyor</h1>
+          <p class="brand-sub" data-i18n="brandLineShort">SSLsoftwarebd • Founder: A I Sarowar</p>
+        </div>
+      </div>
+      <div class="lang-toggle" onclick="toggleLanguage()">
+        <span class="lang-pill active" id="pill-en">EN</span>
+        <span class="lang-pill" id="pill-bn">বাংলা</span>
+      </div>
+    </div>
+  </header>
 
-let deferredPrompt = null;
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-}
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; updateInstallButtonState(); });
-window.addEventListener('appinstalled', () => { deferredPrompt = null; updateInstallButtonState(); showToast(t('appInstalledToast')); });
-const isStandaloneMode = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-function updateInstallButtonState() {
-  const el = document.getElementById('btn-install-label');
-  if (el) el.textContent = isStandaloneMode() ? t('btnInstalled') : t('btnInstallApp');
-}
-async function triggerAppInstall() {
-  if (isStandaloneMode()) return showToast(t('alreadyInstalled'));
-  if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; }
-  else openInstallModal();
-}
-function openInstallModal() {
-  const body = document.getElementById('install-guide-body');
-  body.innerHTML = currentLang === 'bn'
-    ? `<p><strong>অ্যান্ড্রয়েড (Chrome):</strong> ব্রাউজারের উপরে ডানদিকে <strong>⋮ (৩ ডট)</strong> → <strong>"Install app"</strong> বা <strong>"Add to Home screen"</strong> ট্যাপ করুন।</p><p><strong>আইফোন (Safari):</strong> Share → <strong>"Add to Home Screen"</strong>।</p>`
-    : `<p><strong>Android (Chrome):</strong> Tap <strong>⋮ (3-dots)</strong> → <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.</p><p><strong>iPhone (Safari):</strong> Tap Share → <strong>"Add to Home Screen"</strong>.</p>`;
-  document.getElementById('install-modal').classList.add('open');
-}
-function closeInstallModal() { document.getElementById('install-modal').classList.remove('open'); }
+  <div class="app-shell">
+    <main class="main-content">
 
-let currentLang = localStorage.getItem('ssl_bd_lang') || 'bn';
-const I18N = {
-  en: {
-    appName:"SSL Bangladesh Digital Land Surveyor", brandLine:"Powered by: SSL Software (A I Sarowar)", brandLineShort:"SSLsoftwarebd • Founder: A I Sarowar",
-    navCalc:"Calculator", navMap:"Map & Noksha", navRecords:"Records", navReport:"Share All",
-    subArea:"Area Calc", subConverter:"Unit Converter", subAna:"Khatian Share", areaCalcTitle:"Land Area Calculator",
-    shapeRect:"Rectangular", shapeTri:"Triangular (Heron)", shapeTrap:"Trapezoid", shapeQuad:"4-Sided + Diagonal",
-    inputUnitLbl:"Input Unit:", unitFtIn:"Feet & Inch", unitMeter:"Meters", rectAvgLbl:"Use opposite-side average",
-    btnCalculate:"Calculate Area", btnReset:"Reset", resultsTitle:"Calculated Land Area", btnToNoksha:"Draw Noksha →",
-    uDecimal:"Decimal / Shotok", uSqFt:"Square Feet", uKatha:"Katha (720 sq ft)", uBigha:"Bigha (20 Katha)", uAcre:"Acre", uGondaKora:"Gonda / Kora",
-    formulaNote:"* 1 Decimal = 435.6 sq ft | 1 Katha = 720 sq ft | 1 Bigha = 20 Katha | 1 Gonda = 864 sq ft",
-    convTitle:"Land Unit Converter", convAmount:"Enter Value", convFrom:"From Unit", anaTitle:"Khatian & Ana-Gonda Share",
-    totalKhatianLand:"Total Khatian Land", landUnitLbl:"Unit", optDecimal:"Decimal", optKatha:"Katha", optSqFt:"Square Feet",
-    uAna:"Ana(16)", uGondaS:"Gonda(20)", uKoraS:"Kora(4)", uKranti:"Kranti(3)", uTil:"Til(20)", sharePct:"Share %",
-    mapTitle:"Interactive Plot Map (Bangladesh)", btnSatellite:"Satellite", btnStreet:"Street Map", searchPlacePh:"Search BD location...",
-    btnSearch:"Search", mapHint:"Tap map to drop pins (drag to adjust). Minimum 3 pins.", btnUndoPin:"Undo Pin", btnClearMap:"Clear",
-    btnUseMapNoksha:"Draw in Noksha", nokshaTitle:"Custom Plot & Noksha Sketch", armNorth:"North (ft)", armSouth:"South (ft)",
-    armEast:"East (ft)", armWest:"West (ft)", armDiag:"Diagonal (ft)", plotLabelLbl:"Plot Title / Dag", plotTitlePh:"e.g. Dag 412, Khatian 85",
-    btnDownloadNokshaPNG:"Download PNG", btnDownloadNokshaPDF:"Download PDF", recFormTitle:"Bangladesh Land Record Manager", btnNewRec:"+ New",
-    fDivision:"Division", fDistrict:"District", fUpazila:"Upazila", fUnion:"Union / Ward", fMouza:"Mouza & JL No", fSurvey:"Survey Type",
-    fKhatian:"Khatian No", fDag:"Dag No", fClass:"Land Class", fTotalLand:"Total Land", fOwner:"Owner Name",
-    phUpazila:"e.g. Savar", phUnion:"e.g. Ashulia", phMouza:"e.g. Charabag, JL-42", phKhatian:"e.g. 245", phDag:"e.g. 1082",
-    phTotalLand:"e.g. 12.50 Decimal", phOwner:"e.g. Md. Abdul Karim", phSearchRec:"Search Owner, Dag, Khatian...",
-    btnSaveRecord:"Save Land Record", savedRecTitle:"Saved Land Records", portalTitle:"Official Bangladesh Land Portals",
-    disclaimer:"Note: This is a private digital land survey tool by SSLsoftwarebd, not affiliated with any government agency.",
-    reportTitle:"All-in-One Report & Share", selectRecForReport:"Attach Land Record", btnShareAll:"Share All (Noksha + Info)",
-    btnCopyText:"Copy Text", btnDownloadReportImg:"Download Report PNG", aboutTitle:"App Info & Logo", btnChangeLogo:"Upload Custom Logo",
-    btnResetLogo:"Reset Logo", installTitle:"Install Mobile App", installSub:"Add SSL Digital Land Surveyor to your phone home screen.",
-    btnInstallApp:"Install App (অ্যাপ ইনস্টল করুন)", btnInstalled:"✅ App Installed", installGuideTitle:"How to Install App", btnClose:"Got It",
-    alreadyInstalled:"App already installed!", appInstalledToast:"App installed!", privacyLink:"Privacy Policy",
-    errPositive:"Enter valid positive dimensions.", errTriangle:"Invalid triangle sides.", errQuad:"Invalid 4-sided plot.",
-    noRecords:"No saved records yet.", recSaved:"Record saved!", recDeleted:"Record deleted.", recSelected:"Linked to Report!",
-    copiedToast:"Copied!", noSearchRes:"Not found in BD.", need3Pins:"Drop at least 3 pins.", sentToNoksha:"Loaded into Noksha!",
-    logoUpdated:"Logo updated!", logoReset:"Default logo restored.", noneSelected:"— None (Area & Noksha Only) —",
-    feet:"ft", inch:"in", meter:"m", lblLength:"Length", lblWidth:"Width", lblNorth:"North", lblSouth:"South", lblEast:"East", lblWest:"West",
-    lblSideA:"Side A", lblSideB:"Side B", lblSideC:"Side C", lblParallelA:"Parallel A", lblParallelB:"Parallel B", lblHeight:"Height", lblDiag:"Diagonal"
-  },
-  bn: {
-    appName:"SSL বাংলাদেশ ডিজিটাল ল্যান্ড সার্ভেয়ার", brandLine:"Powered by: SSL Software (A I Sarowar)", brandLineShort:"SSLsoftwarebd • প্রতিষ্ঠাতা: A I Sarowar",
-    navCalc:"হিসাব", navMap:"ম্যাপ ও নকশা", navRecords:"রেকর্ড", navReport:"শেয়ার",
-    subArea:"ক্ষেত্রফল", subConverter:"একক রূপান্তর", subAna:"খতিয়ান অংশ", areaCalcTitle:"জমির ক্ষেত্রফল নির্ণয়",
-    shapeRect:"আয়তাকার", shapeTri:"ত্রিভুজাকার (হেরন)", shapeTrap:"ট্রাপিজিয়াম", shapeQuad:"চতুর্ভুজ (৪ বাহু ও কর্ণ)",
-    inputUnitLbl:"পরিমাপের একক:", unitFtIn:"ফুট ও ইঞ্চি", unitMeter:"মিটার", rectAvgLbl:"বিপরীত বাহুর গড় ব্যবহার করুন",
-    btnCalculate:"ক্ষেত্রফল নির্ণয় করুন", btnReset:"রিসেট", resultsTitle:"জমির পরিমাপের ফলাফল", btnToNoksha:"নকশায় নিন →",
-    uDecimal:"শতাংশ (Decimal)", uSqFt:"বর্গফুট", uKatha:"কাঠা (৭২০ বর্গফুট)", uBigha:"বিঘা (২০ কাঠা)", uAcre:"একর", uGondaKora:"গণ্ডা / কড়া",
-    formulaNote:"* ১ শতাংশ = ৪৩৫.৬ বর্গফুট | ১ কাঠা = ৭২০ বর্গফুট | ১ বিঘা = ২০ কাঠা | ১ গণ্ডা = ৮৬৪ বর্গফুট",
-    convTitle:"ভূমি পরিমাপ একক রূপান্তর", convAmount:"পরিমাণ লিখুন", convFrom:"কোন একক থেকে", anaTitle:"খতিয়ান ও আনা-গণ্ডা-কড়া-ক্রান্তি-তিল",
-    totalKhatianLand:"খতিয়ানের মোট জমি", landUnitLbl:"একক", optDecimal:"শতাংশ", optKatha:"কাঠা", optSqFt:"বর্গফুট",
-    uAna:"আনা(১৬)", uGondaS:"গণ্ডা(২০)", uKoraS:"কড়া(৪)", uKranti:"ক্রান্তি(৩)", uTil:"তিল(২০)", sharePct:"অংশ (%)",
-    mapTitle:"ইন্টারঅ্যাক্টিভ প্লট ম্যাপ (বাংলাদেশ)", btnSatellite:"স্যাটেলাইট", btnStreet:"স্ট্রিট ম্যাপ", searchPlacePh:"মৌজা, উপজেলা বা জেলা খুঁজুন...",
-    btnSearch:"খুঁজুন", mapHint:"সীমানার জন্য ম্যাপে ট্যাপ করে পিন বসান। কমপক্ষে ৩টি পিন দিন।", btnUndoPin:"শেষ পিন মুছুন", btnClearMap:"ম্যাপ পরিষ্কার",
-    btnUseMapNoksha:"নকশায় ব্যবহার করুন", nokshaTitle:"কাস্টম জমির মাপ ও নকশা অঙ্কন", armNorth:"উত্তর আইল (ফুট)", armSouth:"দক্ষিণ আইল (ফুট)",
-    armEast:"পূর্ব আইল (ফুট)", armWest:"পশ্চিম আইল (ফুট)", armDiag:"কর্ণ (ফুট - ঐচ্ছিক)", plotLabelLbl:"প্লট শিরোনাম / দাগ", plotTitlePh:"যেমন: দাগ ৪১২, খতিয়ান ৮৫",
-    btnDownloadNokshaPNG:"নকশা ডাউনলোড (PNG)", btnDownloadNokshaPDF:"নকশা ডাউনলোড (PDF)", recFormTitle:"বাংলাদেশ ভূমি রেকর্ড ম্যানেজার", btnNewRec:"+ নতুন",
-    fDivision:"বিভাগ", fDistrict:"জেলা", fUpazila:"উপজেলা", fUnion:"ইউনিয়ন / ওয়ার্ড", fMouza:"মৌজা ও জে.এল. নং", fSurvey:"জরিপের ধরন",
-    fKhatian:"খতিয়ান নং", fDag:"দাগ নং", fClass
+      <!-- TAB 1: CALCULATOR -->
+      <section id="tab-calc" class="tab-pane active">
+        <div class="segmented">
+          <button class="seg-btn active" onclick="switchCalcSub('area', this)" data-i18n="subArea">Area Calc</button>
+          <button class="seg-btn" onclick="switchCalcSub('conv', this)" data-i18n="subConverter">Unit Converter</button>
+          <button class="seg-btn" onclick="switchCalcSub('ana', this)" data-i18n="subAna">Khatian Share</button>
+        </div>
+
+        <div id="sub-area">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title"><span>📐</span><span data-i18n="areaCalcTitle">Land Area Calculator</span></h2></div>
+            <div class="shape-grid">
+              <button class="shape-btn active" onclick="selectShape('rect', this)"><span>▭</span><span data-i18n="shapeRect">Rectangular</span></button>
+              <button class="shape-btn" onclick="selectShape('tri', this)"><span>△</span><span data-i18n="shapeTri">Triangular (Heron)</span></button>
+              <button class="shape-btn" onclick="selectShape('trap', this)"><span>⏢</span><span data-i18n="shapeTrap">Trapezoid</span></button>
+              <button class="shape-btn" onclick="selectShape('quad', this)"><span>◇</span><span data-i18n="shapeQuad">4-Sided + Diagonal</span></button>
+            </div>
+            <div class="unit-switch-row">
+              <span style="font-size:0.82rem;font-weight:600;color:var(--primary-dark);" data-i18n="inputUnitLbl">Input Unit:</span>
+              <div class="pill-switch">
+                <button id="unit-ftin" class="active" onclick="setInputUnit('ftin')" data-i18n="unitFtIn">Feet &amp; Inch</button>
+                <button id="unit-meter" onclick="setInputUnit('meter')" data-i18n="unitMeter">Meters</button>
+              </div>
+            </div>
+            <div id="rect-avg-wrap" style="margin-bottom:10px;">
+              <label style="display:flex;align-items:center;gap:7px;font-size:0.82rem;font-weight:600;color:var(--primary-dark);cursor:pointer;">
+                <input type="checkbox" id="rect-avg-check" onchange="renderShapeInputs()" />
+                <span data-i18n="rectAvgLbl">Use opposite-side average</span>
+              </label>
+            </div>
+            <div id="shape-inputs"></div>
+            <div id="calc-error" class="error-text hidden"></div>
+            <div class="btn-row" style="margin-top:10px;">
+              <button class="btn btn-primary" style="flex:1;" onclick="calculateArea()" data-i18n="btnCalculate">Calculate Area</button>
+              <button class="btn btn-soft" onclick="resetCalc()" data-i18n="btnReset">Reset</button>
+            </div>
+          </div>          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title"><span>📊</span><span data-i18n="resultsTitle">Calculated Land Area</span></h3>
+              <button class="btn btn-sm btn-soft" onclick="sendCalcToNoksha()" data-i18n="btnToNoksha">Draw Noksha →</button>
+            </div>
+            <div class="result-grid">
+              <div class="result-box highlight"><div class="result-val" id="res-decimal">0.000</div><div class="result-lbl" data-i18n="uDecimal">Decimal / Shotok</div></div>
+              <div class="result-box"><div class="result-val" id="res-sqft">0.00</div><div class="result-lbl" data-i18n="uSqFt">Square Feet</div></div>
+              <div class="result-box"><div class="result-val" id="res-katha">0.000</div><div class="result-lbl" data-i18n="uKatha">Katha</div></div>
+              <div class="result-box"><div class="result-val" id="res-bigha">0.0000</div><div class="result-lbl" data-i18n="uBigha">Bigha</div></div>
+              <div class="result-box"><div class="result-val" id="res-acre">0.0000</div><div class="result-lbl" data-i18n="uAcre">Acre</div></div>
+              <div class="result-box"><div class="result-val" id="res-gonda">0.00 / 0.00</div><div class="result-lbl" data-i18n="uGondaKora">Gonda / Kora</div></div>
+            </div>
+            <p style="font-size:0.74rem;color:var(--text-muted);margin:9px 0 0;" data-i18n="formulaNote">* 1 Decimal = 435.6 sq ft | 1 Katha = 720 sq ft | 1 Bigha = 20 Katha</p>
+          </div>
+        </div>
+
+        <div id="sub-conv" class="hidden">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title"><span>🔄</span><span data-i18n="convTitle">Land Unit Converter</span></h2></div>
+            <div class="form-grid">
+              <div class="field"><label data-i18n="convAmount">Enter Value</label><input type="number" step="any" class="input" id="conv-val" value="1" oninput="runConverter()" /></div>
+              <div class="field"><label data-i18n="convFrom">From Unit</label><select id="conv-unit" onchange="runConverter()"></select></div>
+            </div>
+            <div class="result-grid" id="conv-results"></div>
+          </div>
+        </div>
+
+        <div id="sub-ana" class="hidden">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title"><span>📜</span><span data-i18n="anaTitle">Khatian &amp; Ana-Gonda Share</span></h2></div>
+            <div class="form-grid">
+              <div class="field"><label data-i18n="totalKhatianLand">Total Khatian Land</label><input type="number" step="any" class="input" id="ana-total-land" value="100" oninput="calcAnaShare()" /></div>
+              <div class="field">
+                <label data-i18n="landUnitLbl">Unit</label>
+                <select id="ana-land-unit" onchange="calcAnaShare()">
+                  <option value="decimal" data-i18n="optDecimal">Decimal</option>
+                  <option value="katha" data-i18n="optKatha">Katha</option>
+                  <option value="sqft" data-i18n="optSqFt">Sq Ft</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid" style="grid-template-columns:repeat(5,1fr);gap:6px;">
+              <div class="field"><label data-i18n="uAna">Ana</label><input type="number" min="0" max="16" class="input" id="in-ana" value="4" oninput="calcAnaShare()" /></div>
+              <div class="field"><label data-i18n="uGondaS">Gonda</label><input type="number" min="0" max="19" class="input" id="in-gonda" value="5" oninput="calcAnaShare()" /></div>
+              <div class="field"><label data-i18n="uKoraS">Kora</label><input type="number" min="0" max="3" class="input" id="in-kora" value="2" oninput="calcAnaShare()" /></div>
+              <div class="field"><label data-i18n="uKranti">Kranti</label><input type="number" min="0" max="2" class="input" id="in-kranti" value="0" oninput="calcAnaShare()" /></div>
+              <div class="field"><label data-i18n="uTil">Til</label><input type="number" min="0" max="19" class="input" id="in-til" value="0" oninput="calcAnaShare()" /></div>
+            </div>
+            <div class="result-grid">
+              <div class="result-box highlight"><div class="result-val" id="ana-res-pct">0%</div><div class="result-lbl" data-i18n="sharePct">Share %</div></div>
+              <div class="result-box"><div class="result-val" id="ana-res-dec">0.000</div><div class="result-lbl" data-i18n="uDecimal">Decimal</div></div>
+              <div class="result-box"><div class="result-val" id="ana-res-katha">0.000</div><div class="result-lbl" data-i18n="uKatha">Katha</div></div>
+              <div class="result-box"><div class="result-val" id="ana-res-sqft">0.00</div><div class="result-lbl" data-i18n="uSqFt">Sq Ft</div></div>
+            </div>
+            <div class="ana-guide">
+              <div class="ana-chip">⁄ = 1 আনা</div><div class="ana-chip">৵ = 2 আনা</div><div class="ana-chip">৶ = 3 আনা</div><div class="ana-chip">৷ = 4 আনা</div>
+              <div class="ana-chip">৷⁄ = 5 আনা</div><div class="ana-chip">৷৵ = 6 আনা</div><div class="ana-chip">৷৷ = 8 আনা</div><div class="ana-chip">১ = 16 আনা</div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- TAB 2: MAP & NOKSHA -->
+      <section id="tab-map" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span>🗺️</span><span data-i18n="mapTitle">Interactive Plot Map</span></h2>
+            <button class="btn btn-sm btn-soft" onclick="toggleMapLayer()" id="btn-map-layer" data-i18n="btnSatellite">Satellite</button>
+          </div>
+          <div class="search-results-box field">
+            <div class="btn-row" style="flex-wrap:nowrap;">
+              <input type="text" class="input" id="map-search-input" data-i18n-placeholder="searchPlacePh" placeholder="Search BD location..." onkeydown="if(event.key==='Enter') searchLocation()" />
+              <button class="btn btn-primary btn-sm" onclick="searchLocation()" data-i18n="btnSearch">Search</button>
+              <button class="btn btn-soft btn-sm" onclick="locateUser()">📍</button>
+            </div>
+            <div id="map-search-dropdown" class="search-dropdown"></div>
+          </div>
+          <div id="plot-map"></div>
+          <p style="font-size:0.76rem;color:var(--text-muted);margin:8px 0;" data-i18n="mapHint">Tap map to drop pins.</p>
+          <div class="result-grid" style="margin:6px 0 10px;">
+            <div class="result-box highlight"><div class="result-val" id="map-dec">0.000</div><div class="result-lbl" data-i18n="uDecimal">Decimal</div></div>
+            <div class="result-box"><div class="result-val" id="map-sqft">0.00</div><div class="result-lbl" data-i18n="uSqFt">Sq Ft</div></div>
+            <div class="result-box"><div class="result-val" id="map-katha">0.000</div><div class="result-lbl" data-i18n="uKatha">Katha</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-soft btn-sm" onclick="undoMapPin()" data-i18n="btnUndoPin">Undo Pin</button>
+            <button class="btn btn-danger btn-sm" onclick="clearMapPins()" data-i18n="btnClearMap">Clear</button>
+            <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="useMapInNoksha()" data-i18n="btnUseMapNoksha">Draw in Noksha</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title"><span>✏️</span><span data-i18n="nokshaTitle">Custom Plot &amp; Noksha</span></h2></div>
+          <div class="form-grid">
+            <div class="field"><label data-i18n="armNorth">North (ft)</label><input type="number" step="any" class="input" id="nok-n" value="66" oninput="drawNoksha()" /></div>
+            <div class="field"><label data-i18n="armSouth">South (ft)</label><input type="number" step="any" class="input" id="nok-s" value="66" oninput="drawNoksha()" /></div>
+            <div class="field"><label data-i18n="armEast">East (ft)</label><input type="number" step="any" class="input" id="nok-e" value="33" oninput="drawNoksha()" /></div>
+            <div class="field"><label data-i18n="armWest">West (ft)</label><input type="number" step="any" class="input" id="nok-w" value="33" oninput="drawNoksha()" /></div>
+            <div class="field"><label data-i18n="armDiag">Diagonal (ft)</label><input type="number" step="any" class="input" id="nok-diag" placeholder="Optional" oninput="drawNoksha()" /></div>
+            <div class="field"><label data-i18n="plotLabelLbl">Plot Title / Dag</label><input type="text" class="input" id="nok-title" data-i18n-placeholder="plotTitlePh" oninput="drawNoksha()" /></div>
+          </div>
+          <div class="canvas-wrap" style="margin-bottom:10px;"><canvas id="noksha-canvas" width="900" height="650"></canvas></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" style="flex:1;" onclick="downloadNokshaPNG()" data-i18n="btnDownloadNokshaPNG">Download PNG</button>
+            <button class="btn btn-outline" style="flex:1;" onclick="downloadNokshaPDF()" data-i18n="btnDownloadNokshaPDF">Download PDF</button>
+          </div>
+        </div>
+      </section>      <!-- TAB 3: RECORDS -->
+      <section id="tab-records" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span>🗂️</span><span data-i18n="recFormTitle">Bangladesh Land Record Manager</span></h2>
+            <button class="btn btn-sm btn-soft" onclick="resetRecordForm()" data-i18n="btnNewRec">+ New</button>
+          </div>
+          <input type="hidden" id="rec-edit-id" />
+          <div class="form-grid">
+            <div class="field"><label data-i18n="fDivision">Division</label><select id="rec-division" onchange="populateDistricts()"></select></div>
+            <div class="field"><label data-i18n="fDistrict">District</label><select id="rec-district"></select></div>
+            <div class="field"><label data-i18n="fUpazila">Upazila</label><input type="text" class="input" id="rec-upazila" data-i18n-placeholder="phUpazila" /></div>
+            <div class="field"><label data-i18n="fUnion">Union</label><input type="text" class="input" id="rec-union" data-i18n-placeholder="phUnion" /></div>
+            <div class="field"><label data-i18n="fMouza">Mouza &amp; JL</label><input type="text" class="input" id="rec-mouza" data-i18n-placeholder="phMouza" /></div>
+            <div class="field">
+              <label data-i18n="fSurvey">Survey Type</label>
+              <select id="rec-survey"><option>CS</option><option>SA</option><option selected>RS</option><option>BS</option><option>City Jorip</option></select>
+            </div>
+            <div class="field"><label data-i18n="fKhatian">Khatian No</label><input type="text" class="input" id="rec-khatian" data-i18n-placeholder="phKhatian" /></div>
+            <div class="field"><label data-i18n="fDag">Dag No</label><input type="text" class="input" id="rec-dag" data-i18n-placeholder="phDag" /></div>
+            <div class="field">
+              <label data-i18n="fClass">Land Class</label>
+              <select id="rec-class"><option>Vita (ভিটা)</option><option>Nal (নাল)</option><option>Bari (বাড়ি)</option><option>Chala (চালা)</option><option>Pukur (পুকুর)</option><option>Bagan (বাগান)</option><option>Commercial</option><option>Other</option></select>
+            </div>
+            <div class="field"><label data-i18n="fTotalLand">Total Land</label><input type="text" class="input" id="rec-land" data-i18n-placeholder="phTotalLand" /></div>
+          </div>
+          <div class="field"><label data-i18n="fOwner">Owner Name</label><input type="text" class="input" id="rec-owner" data-i18n-placeholder="phOwner" /></div>
+          <button class="btn btn-primary btn-block" onclick="saveRecord()" data-i18n="btnSaveRecord">Save Record</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3 class="card-title"><span>📋</span><span data-i18n="savedRecTitle">Saved Records</span></h3><span class="badge" id="rec-count">0</span></div>
+          <div class="field"><input type="text" class="input" id="rec-search" data-i18n-placeholder="phSearchRec" oninput="renderRecords()" /></div>
+          <div id="records-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3 class="card-title"><span>🌐</span><span data-i18n="portalTitle">Official Portals</span></h3></div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <a class="btn btn-outline" style="flex:1;" href="https://eporcha.gov.bd" target="_blank" rel="noopener">eporcha.gov.bd ↗</a>
+            <a class="btn btn-outline" style="flex:1;" href="https://land.gov.bd" target="_blank" rel="noopener">land.gov.bd ↗</a>
+          </div>
+          <div class="disclaimer-box" data-i18n="disclaimer">Note: This is a private digital land survey tool by SSLsoftwarebd, not affiliated with any government agency.</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: REPORT & SHARE -->
+      <section id="tab-report" class="tab-pane">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title"><span>📤</span><span data-i18n="reportTitle">All-in-One Report &amp; Share</span></h2></div>
+          <div class="field"><label data-i18n="selectRecForReport">Attach Record</label><select id="report-record-select" onchange="refreshReportCard()"></select></div>
+          <div class="canvas-wrap" style="margin-bottom:12px;"><canvas id="report-preview-canvas" width="1000" height="1320"></canvas></div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-primary" style="flex:2;" onclick="shareAllReport()" data-i18n="btnShareAll">Share All</button>
+            <button class="btn btn-outline" style="flex:1;" onclick="copyReportText()" data-i18n="btnCopyText">Copy Text</button>
+          </div>
+          <button class="btn btn-soft btn-block" onclick="downloadReportImage()" data-i18n="btnDownloadReportImg">Download Report PNG</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3 class="card-title"><span>🛡️</span><span data-i18n="aboutTitle">App Info &amp; Logo</span></h3></div>
+          <p style="font-size:0.84rem;margin:0 0 8px;"><strong data-i18n="appName"></strong><br/><span data-i18n="brandLine"></span></p>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <label class="btn btn-soft btn-sm" style="cursor:pointer;"><span data-i18n="btnChangeLogo">Upload Logo</span><input type="file" accept="image/*" style="display:none;" onchange="handleLogoUpload(event)" /></label>
+            <button class="btn btn-outline btn-sm" onclick="resetLogo()" data-i18n="btnResetLogo">Reset Logo</button
+
+
